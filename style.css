@@ -47,6 +47,13 @@ html, body {
 .lesson-card {
   background: #fff; border-radius: 20px; padding: 6px 10px 12px;
   box-shadow: 0 3px 10px rgba(160,90,30,.15);
+  scroll-margin: 12px;
+}
+/* 从练习页回来：刚才那一课闪一下，方便找到 */
+.lesson-card.just-back { animation: backFlash 1.4s ease; }
+@keyframes backFlash {
+  0%, 60% { box-shadow: 0 0 0 4px #f0a05a, 0 3px 10px rgba(160,90,30,.15); }
+  100% { box-shadow: 0 0 0 0 rgba(240,160,90,0), 0 3px 10px rgba(160,90,30,.15); }
 }
 .lesson-btn {
   display: flex; align-items: center; gap: 14px; background: transparent; border: none;
@@ -123,6 +130,7 @@ html, body {
 .dot { width: 12px; height: 12px; border-radius: 50%; background: #e6cdb2; }
 .dot.done { background: #58b368; }
 .dot.now { background: #e8752c; transform: scale(1.25); }
+.dots.count { font-size: 18px; font-weight: 700; color: #a08468; }
 
 .overlay {
   position: fixed; inset: 0; background: rgba(74,55,40,.45);
@@ -145,6 +153,11 @@ html, body {
   box-shadow: 0 4px 12px rgba(46,139,87,.4); cursor: pointer;
 }
 .big-btn:active { transform: scale(.95); }
+.link-btn {
+  display: block; margin: 12px auto 0; font-size: 17px; font-weight: 700; color: #a08468;
+  background: transparent; border: none; padding: 8px 16px; cursor: pointer;
+}
+.link-btn:active { transform: scale(.95); }
 .finish-msg { font-size: 26px; font-weight: 800; margin: 10px 0; }
 .finish-sticker { font-size: 64px; min-height: 74px; }
 

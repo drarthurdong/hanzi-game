@@ -3,6 +3,9 @@
  * v2：写字秘诀多例练习；写错笔时按笔顺规则语音讲解；字形记忆口诀（听写提示）。
  * v3：选择页鸟瞰（每课/每条秘诀列出所有字）；点任意字单独练习；
  *     掌握度追踪（3 次无错误无提示通过 = 掌握），未掌握的字高亮。
+ * v4：导航统一——点任意字/词，从它开始顺着本课（本组、本家族）往下练；
+ *     返回或练完，都回到选择页上的那一课，而不是页面最顶上。
+ *     部件表补齐到全部课文字；部件可以不连续（如"因"的大口框）。
  */
 
 // ---------- 数据 ----------
@@ -332,8 +335,16 @@ const PRAISE = ['真棒！', '太好了！', '好厉害！', '写得真好！', 
 
 // ---------- 部件（组件优先教学，2026-11-14）----------
 // 每字按书写顺序列部件 [名称, 笔画数, key]；key=1 的部件红色高亮（可迁移的积木块）。
-// 只收部件笔画连续的字（全包围如"因"、笔顺交叉如"里"不收）。
+// 部件的笔画不连续时（全包围，如"因"的大口框是第 1、2、6 笔），第二项改写成
+// 笔画序号列表（从 0 数起），而且这个字的每个部件都要用列表写。
 // 笔画总数运行时与字库数据校验，不符则整字自动放弃部件功能，绝不错标。
+//
+// 标红的规则（2026-12-06 全表过了一遍，新课照此办理）：
+// ① 课文里每个能拆的字都要有一块红色；② 红色 = 她已经见过的整字（课文字、地图锚点字）
+// 或者表里反复出现的偏旁；③ 如果每一块她都认识（明 = 日 + 月），只红一块——
+// 组字地图或口诀里作底座的那一块，否则整字全红等于没标；④ 名称是单个字的部件，
+// 出错时会提示"想想 X 怎么写"，所以笔顺和 X 单写时不一样的（"里"下面的土）要起别的名字。
+// 改完运行 node tools/verify_components.js tools/hanzi-game/game.js。
 const COMPONENTS = {
   '好': [['女',3,1],['子',3]],
   '名': [['夕',3],['口',3,1]],
@@ -350,14 +361,14 @@ const COMPONENTS = {
   '的': [['白',5,1],['勺',3]],
   '笑': [['竹字头',6,1],['夭',4]],
   '姥': [['女',3],['老',6,1]],
-  '指': [['提手旁',3,1],['旨',6]],
+  '指': [['提手旁',3,1],['撇和弯钩',2],['日',4,1]],
   '把': [['提手旁',3,1],['巴',4]],
   '排': [['提手旁',3,1],['非',8]],
   '搬': [['提手旁',3,1],['舟',6],['殳',4]],
   '拍': [['提手旁',3],['白',5,1]],
-  '你': [['单人旁',2,1],['尔',5]],
+  '你': [['单人旁',2,1],['帽子',2],['小',3,1]],
   '们': [['单人旁',2],['门',3,1]],
-  '做': [['单人旁',2],['古',5,1],['反文旁',4]],
+  '做': [['单人旁',2,1],['古',5,1],['反文旁',4]],
   '吃': [['口',3,1],['乞',3]],
   '哭': [['口',3,1],['口',3,1],['犬',4]],
   '留': [['上半',5],['田',5,1]],
@@ -372,10 +383,10 @@ const COMPONENTS = {
   '地': [['土',3,1],['也',3]],
   '补': [['衣字旁',5,1],['卜',2]],
   '孩': [['子',3,1],['亥',6]],
-  '脸': [['月',4,1],['右半',7]],
+  '脸': [['月',4,1],['人',2,1],['下半',5]],
   '甜': [['舌',6,1],['甘',5]],
   '条': [['折文',3],['木',4,1]],
-  '游': [['三点水',3,1],['方',4],['右半',5]],
+  '游': [['三点水',3,1],['方',4],['帽子',2],['子',3,1]],
   '洞': [['三点水',3,1],['同',6]],
   '河': [['三点水',3,1],['可',5]],
   '会': [['人',2,1],['云',4]],
@@ -399,7 +410,7 @@ const COMPONENTS = {
   '林': [['木',4],['木',4,1]],
   '森': [['木',4,1],['木',4],['木',4]],
   '鹅': [['我',7],['鸟',5,1]],
-  '问': [['门',3,1],['口',3,1]],
+  '问': [['门',3,1],['口',3]],
   // 组字地图接龙：红色 = 链上前一个字
   '中': [['口',3,1],['竖',1]],
   '虫': [['中',4,1],['下半',2]],
@@ -428,11 +439,43 @@ const COMPONENTS = {
   '六': [['点横',2],['八',2,1]],
   '公': [['八',2,1],['下半',2]],
   // 第 20 课
-  '没': [['三点水',3,1],['几',2],['又',2]],
+  '没': [['三点水',3,1],['几',2],['又',2,1]],
   '别': [['口',3,1],['力',2],['立刀旁',2]],
   '故': [['古',5,1],['反文旁',4]],
-  '就': [['京',8],['尤',4]],
+  '就': [['点横',2],['口',3,1],['小',3,1],['尤',4]],
+  '事': [['一',1],['口',3,1],['一只手',3],['竖钩',1]],
+  // 第 21—23 课
+  '太': [['大',3,1],['点',1]],
+  '阳': [['耳朵旁',2],['日',4,1]],
+  '亮': [['点横',2],['口',3,1],['秃宝盖',2],['几',2,1]],
+  '像': [['单人旁',2,1],['象',11]],
+  '面': [['横撇',[0,1]],['口',[2,3,8],1],['里面四笔',[4,5,6,7]]],
+  '秋': [['禾木旁',5,1],['火',4]],
+  '到': [['上半',3],['土',3,1],['立刀旁',2]],
+  '树': [['木',4,1],['又',2,1],['寸',3]],
+  '叶': [['口',3,1],['十',2]],
+  '飘': [['西字头',6],['二',2,1],['小',3,1],['几',2,1],['一撇一点',2]],
+  '睡': [['目',5,1],['垂',8]],
+  '红': [['绞丝旁',3,1],['工',3]],
+  '黄': [['上半',4],['田',5,1],['八',2,1]],
+  '香': [['禾',5],['日',4,1]],
+  '榴': [['木',4,1],['留',10]],
+  '模': [['木',4,1],['草字头',3],['日',4],['大',3]],
+  '样': [['木',4,1],['羊',6]],
+  // 第 1—19 课里原先没拆的字（2026-12-06 补）
+  '老': [['土',3,1],['下半',3]],
+  '四': [['口',[0,1,4],1],['两条小腿',[2,3]]],
+  '得': [['双人旁',3],['日',4,1],['一',1],['寸',3]],
+  '真': [['十',2,1],['目',5],['一',1],['八',2,1]],
+  '鱼': [['鱼头',2],['田',5,1],['一',1]],
+  '里': [['日',4,1],['土字底',3]],
+  '兔': [['兔头',2],['口',3,1],['儿',2],['点',1]],
+  '因': [['口',[0,1,5]],['大',[2,3,4],1]],
 };
+
+// 课文字里整字不拆的：独体字，或者拆开来没有一块是她认识的。
+// 校验脚本靠这张表区分"有意不拆"和"加新课时漏了"。
+const UNSPLIT = new Set('我一文师上下了口儿二三五七八小而手瓜又水飞鸟开日山心成人黑习十为书月');
 
 const TAUGHT = new Set(LESSONS.flatMap(L => L.chars.map(([c]) => c)));
 
@@ -441,12 +484,19 @@ function compParts(char) {
   if (!def) return null;
   let s = 0;
   const parts = def.map(([name, n, key]) => {
-    const p = { name, start: s, end: s + n - 1, key: !!key,
-                known: name.length === 1 && name !== char && (TAUGHT.has(name) || isMastered(name)) };
-    s += n;
-    return p;
+    let strokes;
+    if (Array.isArray(n)) strokes = n.slice();
+    else { strokes = Array.from({ length: n }, (_, i) => s + i); s += n; }
+    return { name, strokes, key: !!key,
+             known: name.length === 1 && name !== char && (TAUGHT.has(name) || isMastered(name)) };
   });
-  return { parts, total: s };
+  // 所有部件合起来必须正好是第 0 … n-1 笔，各出现一次
+  const all = parts.flatMap(p => p.strokes).sort((a, b) => a - b);
+  if (all.some((v, i) => v !== i)) {
+    console.warn('部件笔画序号有缺漏或重复，放弃部件标注：', char);
+    return null;
+  }
+  return { parts, total: all.length };
 }
 
 // 与字库数据校验后的部件（需要 charDataCache 已加载该字）
@@ -466,7 +516,7 @@ function keyStrokeIndices(char) {
   const cp = compValidated(char);
   if (!cp) return null;
   const idx = [];
-  cp.parts.forEach(p => { if (p.key) { for (let i = p.start; i <= p.end; i++) idx.push(i); } });
+  cp.parts.forEach(p => { if (p.key) idx.push(...p.strokes); });
   if (!idx.length || idx.length >= cp.total) return null;
   return idx;
 }
@@ -474,7 +524,7 @@ function keyStrokeIndices(char) {
 function moduleOf(char, strokeIdx) {
   const cp = compValidated(char);
   if (!cp) return null;
-  return cp.parts.find(p => strokeIdx >= p.start && strokeIdx <= p.end) || null;
+  return cp.parts.find(p => p.strokes.includes(strokeIdx)) || null;
 }
 
 // ---------- 状态 ----------
@@ -502,8 +552,15 @@ let sessionCoins = 0;
 let dictHints = 0;
 let lastSpokenHintAt = 0;
 let hintUsedThisItem = false; // 本字是否用过提示（影响"掌握"判定）
-let returnTo = null;          // 'picker' = 单字练习后回选择页
-let lastPicker = null;        // {title, items, onPick} 便于返回重绘
+
+// 导航：一次练习属于选择页上的一张卡片（一课、一组词语、一条秘诀、一个家族）。
+// 返回和练完都回到这张卡片；听写挑战从主页进，没有卡片，回主页。
+let currentUnit = null;       // 卡片的 key（见 unitKey），听写时为 null
+let qStart = 0;               // 这次从队列的第几个开始（点字片进来时不是 0）
+let sessionSteps = 0;         // 这次要练几个字（词语按词算）
+let stickerAtStart = false;   // 开始时这一课的贴纸是不是已经拿到了
+let pickerScroll = 0;         // 离开选择页时页面滚到哪里
+let lastPicker = null;        // {render} 回选择页时重画（掌握度会变）
 
 const MASTERY_NEED = 3;       // 连续干净通过次数 = 掌握
 const isMastered = (c) => (state.mastery[c] || 0) >= MASTERY_NEED;
@@ -675,12 +732,25 @@ function drawGrid() {
   box.appendChild(svg);
 }
 
+const MAX_DOTS = 14;
+const isStep = (it) => !it.wseq || it.wseq.i === 0;   // 词语按词算一步
+
 function renderDots() {
   const wrap = $('progressDots');
   wrap.innerHTML = '';
+  const long = queue.length > MAX_DOTS;
+  wrap.classList.toggle('count', long);
+  if (long) {
+    // 整组词语、大家族：圆点排不下，改成"第几个 / 共几个"
+    const total = queue.filter(isStep).length;
+    const now = queue.slice(0, qi + 1).filter(isStep).length;
+    wrap.textContent = `${now} / ${total}`;
+    return;
+  }
   queue.forEach((_, i) => {
     const d = document.createElement('div');
-    d.className = 'dot' + (i < qi ? ' done' : i === qi ? ' now' : '');
+    // 从半路开始时，前面跳过的字保持灰色
+    d.className = 'dot' + (i >= qStart && i < qi ? ' done' : i === qi ? ' now' : '');
     wrap.appendChild(d);
   });
 }
@@ -781,8 +851,14 @@ function startItem() {
       if (kk) intro += `红色的${kk.name}你已经学过啦！`;
     }
     speak(intro + '看一看，怎么写。');
-    writer.animateCharacter({ onComplete: () => setTimeout(() => beginQuiz(3), 350) });
+    animateThenQuiz();
   }
+}
+
+// 演示一遍再让她写。演示中途如果已经离开这个字（按了返回），就不再往下走。
+function animateThenQuiz() {
+  const w = writer;
+  w.animateCharacter({ onComplete: () => setTimeout(() => { if (writer === w) beginQuiz(3); }, 350) });
 }
 
 function beginQuiz(hintAfter) {
@@ -800,7 +876,7 @@ function beginQuiz(hintAfter) {
       store.save(state);
       // 部件边界提示：把长笔顺拆成孩子认识的模块
       const part = moduleOf(queue[qi].c, strokesDone);
-      if (part && part.start === strokesDone && strokesDone > 0) {
+      if (part && part.strokes[0] === strokesDone && strokesDone > 0) {
         const msg = part.known ? `现在写${part.name}——${part.name}你会写！`
                                : `现在写${part.name}`;
         showFeedback(msg, false, 2200);
@@ -874,7 +950,7 @@ function finishItem(totalMistakes) {
     $('celebrateWord').textContent = '词语写好啦！';
     $('celebrateMnemonic').textContent = `🧩 ${[...w].join(' ＋ ')} ＝ ${w}`;
     $('celebrateCoins').textContent = `+${wBonus} 🪙 奖励！`;
-    $('celebrate').classList.remove('hidden');
+    showCelebrate();
     wordRun = null;
     return;
   }
@@ -894,45 +970,93 @@ function finishItem(totalMistakes) {
     ? `🧩 ${cpDone.parts.map(p => p.name).join(' ＋ ')} ＝ ${item.c}` : '';
   $('celebrateMnemonic').textContent = structure ? `${structure}${mn ? '　' + mn : ''}` : (mn || '');
   $('celebrateCoins').textContent = `+${bonus} 🪙 奖励！`;
+  showCelebrate();
+}
+
+// 写完一个字（一个词）的庆祝层。最后一个不叫"下一个"；
+// 不是最后一个时多给一个"回去"，想停就停，不用先进下一个字再按返回。
+function showCelebrate() {
+  const last = qi >= queue.length - 1;
+  $('nextBtn').textContent = last ? '完成 ✅' : '下一个 ➡️';
+  $('leaveBtn').classList.toggle('hidden', last || !currentUnit);
   $('celebrate').classList.remove('hidden');
 }
 
-// 回到上一个选择页（课文选择页或组字地图）
-function restorePicker() {
-  if (!lastPicker) return goHome();
-  if (lastPicker.render) lastPicker.render();
-  else renderPicker(lastPicker.title, lastPicker.items, lastPicker.onPick);
+function stopWriter() {
+  if (writer) { try { writer.cancelQuiz(); } catch {} writer = null; }
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+const lessonHasSticker = (l) => l.chars.every(([c]) => WATCH_ONLY.has(c) || (state.stars[c] || 0) >= 2);
+
+// 所有练习入口都走这里。opts.unit = 所属卡片；opts.start = 从队列第几个开始。
+function beginSession(m, items, opts = {}) {
+  mode = m;
+  queue = items;
+  qi = qStart = opts.start || 0;
+  currentUnit = opts.unit || null;
+  currentLesson = opts.lesson || null;
+  stickerAtStart = !!currentLesson && lessonHasSticker(currentLesson);
+  sessionSteps = queue.slice(qStart).filter(isStep).length;
+  sessionCoins = 0;
+  // 取整：缩放比例不是整数时 scrollY 带小数，来回几次会一点点往下漂
+  if ($('lessonPick').classList.contains('active')) pickerScroll = Math.floor(window.scrollY);
+  show('practice');
+  window.scrollTo(0, 0);
+  startItem();
+}
+
+// 往下一个字走；这一课（组、家族）练到头了就收尾
+function advance() {
+  qi++;
+  if (qi < queue.length) { startItem(); return; }
+  const newSticker = !!currentLesson && !stickerAtStart && lessonHasSticker(currentLesson);
+  // 只练了一个字就到头：不再多弹一层，直接回去（刚拿到贴纸除外）
+  if (!currentUnit || sessionSteps >= 2 || newSticker) endSession();
+  else leavePractice();
 }
 
 function nextItem() {
   $('celebrate').classList.add('hidden');
-  qi++;
-  if (qi < queue.length) {
-    startItem();
-  } else if (returnTo === 'picker' && lastPicker) {
-    // 单字练习完成：直接回到选择页（可见更新后的掌握度）
-    if (writer) { try { writer.cancelQuiz(); } catch {} writer = null; }
-    restorePicker();
-  } else {
-    endSession();
-  }
+  advance();
 }
 
 function endSession() {
   const stickerEl = $('finishSticker');
   let msg = `全部完成！这次得到 ${sessionCoins} 🪙`;
   stickerEl.textContent = '';
-  if (mode === 'lesson' && currentLesson) {
-    const allDone = currentLesson.chars.every(([c]) => WATCH_ONLY.has(c) || (state.stars[c] || 0) >= 2);
-    if (allDone) {
-      stickerEl.textContent = currentLesson.emoji;
-      msg = `${currentLesson.title} 全部过关！获得贴纸！`;
-      sfx.win();
-    }
+  if (mode === 'lesson' && currentLesson && lessonHasSticker(currentLesson)) {
+    stickerEl.textContent = currentLesson.emoji;
+    msg = `${currentLesson.title} 全部过关！获得贴纸！`;
+    sfx.win();
   }
   $('finishMsg').textContent = msg;
+  $('finishBtn').textContent = currentUnit ? '回去 ⬅️' : '回家 🏠';
   speak(msg);
   $('finish').classList.remove('hidden');
+}
+
+// 离开练习页（返回键、"回去"、练完）：回到选择页上刚才那张卡片
+function leavePractice() {
+  stopWriter();
+  $('celebrate').classList.add('hidden');
+  $('finish').classList.add('hidden');
+  if (!currentUnit || !lastPicker) { goHome(); return; }
+  lastPicker.render();
+  focusUnit(currentUnit);
+}
+
+// 把选择页滚回离开时的位置；那张卡片要是没有完整露出来，再挪到看得见，并闪一下
+function focusUnit(key) {
+  const card = [...document.querySelectorAll('#lessonList .lesson-card')].find(el => el.dataset.unit === key);
+  window.scrollTo(0, pickerScroll);
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > window.innerHeight) {
+    card.scrollIntoView({ block: r.height > window.innerHeight ? 'start' : 'nearest' });
+  }
+  card.classList.add('just-back');
+  setTimeout(() => card.classList.remove('just-back'), 1400);
 }
 
 // ---------- 选择页（课文 / 写字秘诀 通用）----------
@@ -969,7 +1093,7 @@ function renderMiniChar(el, char) {
 
 // 字片（鸟瞰 + 可点跳转）。三种状态：
 // mastered = 已掌握（金色）；needs = 练过但未掌握（高亮，优先练）；fresh = 还没练过（中性）
-function makeChip(it, idx, onPickSingle) {
+function makeChip(it, idx) {
   const [c] = it.chars[idx];
   const n = state.mastery[c] || 0;
   const attempted = n > 0 || (state.stars[c] || 0) > 0;
@@ -979,7 +1103,7 @@ function makeChip(it, idx, onPickSingle) {
   const dots = watch ? '👀' : isMastered(c) ? '⭐' : '●'.repeat(Math.min(n, MASTERY_NEED)) + '○'.repeat(Math.max(0, MASTERY_NEED - n));
   chip.innerHTML = `<span class="chip-char">${c}</span><span class="chip-dots">${dots}</span>`;
   renderMiniChar(chip.querySelector('.chip-char'), c);
-  chip.addEventListener('click', (e) => { e.stopPropagation(); ensureAudio(); onPickSingle(it, idx); });
+  chip.addEventListener('click', (e) => { e.stopPropagation(); ensureAudio(); startSingle(it, idx); });
   return chip;
 }
 
@@ -990,35 +1114,43 @@ function wordMasteryLabel(words) {
   for (const w of words) if (isWordMastered(w)) got++;
   return `${got}/${words.length} 🏅`;
 }
-function makeWordChip(w) {
+function makeWordChip(w, group) {
   const n = state.wmastery[w] || 0;
   const attempted = n > 0 || (state.wstars[w] || 0) > 0;
   const chip = document.createElement('button');
   chip.className = 'chip word ' + (isWordMastered(w) ? 'mastered' : attempted ? 'needs' : 'fresh');
   const dots = isWordMastered(w) ? '⭐' : '●'.repeat(Math.min(n, MASTERY_NEED)) + '○'.repeat(Math.max(0, MASTERY_NEED - n));
   chip.innerHTML = `<span class="chip-char">${w}</span><span class="chip-dots">${dots}</span>`;
-  chip.addEventListener('click', (e) => { e.stopPropagation(); ensureAudio(); startWord(w); });
+  chip.addEventListener('click', (e) => { e.stopPropagation(); ensureAudio(); startWordGroup(group, w); });
   return chip;
 }
 
+// 卡片的 key：回选择页时靠它找到刚才那一课
+function unitKey(it) {
+  if (it.words) return 'W:' + it.id;
+  if (it.rule) return 'R:' + RULES.indexOf(it);
+  return 'L:' + it.id;
+}
+
 function renderPicker(title, items, onPick) {
-  lastPicker = { title, items, onPick };
+  lastPicker = { render: () => renderPicker(title, items, onPick) };
   $('pickTitle').textContent = title;
   const wrap = $('lessonList');
   wrap.innerHTML = '';
   items.forEach(it => {
     const card = document.createElement('div');
     card.className = 'lesson-card' + (it.words ? ' word-card' : '');
+    card.dataset.unit = unitKey(it);
     const head = document.createElement('button');
     head.className = 'lesson-btn';
     const label = it.words ? wordMasteryLabel(it.words) : masteryLabel(it.chars);
     head.innerHTML = `<span class="lesson-emoji">${it.emoji}</span><span>${it.title || it.rule}</span><span class="lesson-stars">${label}</span>`;
-    head.addEventListener('click', () => { ensureAudio(); returnTo = null; onPick(it); });
+    head.addEventListener('click', () => { ensureAudio(); onPick(it); });
     card.appendChild(head);
     const row = document.createElement('div');
     row.className = 'chip-row';
-    if (it.words) it.words.forEach(w => row.appendChild(makeWordChip(w)));
-    else it.chars.forEach((_, idx) => row.appendChild(makeChip(it, idx, startSingle)));
+    if (it.words) it.words.forEach(w => row.appendChild(makeWordChip(w, it)));
+    else it.chars.forEach((_, idx) => row.appendChild(makeChip(it, idx)));
     card.appendChild(row);
     wrap.appendChild(card);
   });
@@ -1028,7 +1160,7 @@ function renderPicker(title, items, onPick) {
 
 // ---------- 组字地图渲染 ----------
 
-function makeMapChip(c, dim, isAnchor) {
+function makeMapChip(c, dim, isAnchor, family) {
   const n = state.mastery[c] || 0;
   const attempted = n > 0 || (state.stars[c] || 0) > 0;
   const chip = document.createElement('button');
@@ -1039,7 +1171,7 @@ function makeMapChip(c, dim, isAnchor) {
     : '●'.repeat(Math.min(n, MASTERY_NEED)) + '○'.repeat(Math.max(0, MASTERY_NEED - n));
   chip.innerHTML = `<span class="chip-char">${c}</span><span class="chip-dots">${dots}</span>`;
   renderMiniChar(chip.querySelector('.chip-char'), c);
-  chip.addEventListener('click', (e) => { e.stopPropagation(); ensureAudio(); startMapChar(c); });
+  chip.addEventListener('click', (e) => { e.stopPropagation(); ensureAudio(); startFamily(family, c); });
   return chip;
 }
 
@@ -1062,9 +1194,10 @@ function renderMap() {
   $('pickTitle').textContent = '组字地图 · 一块一块搭起来';
   const wrap = $('lessonList');
   wrap.innerHTML = '';
-  FAMILIES.forEach(f => {
+  FAMILIES.forEach((f, fi) => {
     const card = document.createElement('div');
     card.className = 'lesson-card map-card';
+    card.dataset.unit = 'F:' + fi;
     const all = familyChars(f);
     let got = 0;
     for (const c of all) if (isMastered(c)) got++;
@@ -1095,7 +1228,7 @@ function renderMap() {
         }
         if (i < share) { row.appendChild(mapGhost(isAnchor)); return; }
         const dim = i > 0 && !isMastered(chain[i - 1]);
-        row.appendChild(makeMapChip(c, dim, isAnchor));
+        row.appendChild(makeMapChip(c, dim, isAnchor, f));
         shown.add(c);
       });
       card.appendChild(row);
@@ -1106,7 +1239,7 @@ function renderMap() {
       const row = document.createElement('div');
       row.className = 'chip-row chain-row more-row' + (card.querySelector('.chain-row') ? '' : ' no-line');
       if (m.base && !shown.has(m.base)) {
-        row.appendChild(makeMapChip(m.base, false, m.base === f.anchor));
+        row.appendChild(makeMapChip(m.base, false, m.base === f.anchor, f));
         shown.add(m.base);
         row.appendChild(mapText('chain-arrow', m.via ? '➜' : '＋'));
       } else if (m.base && !m.via) {
@@ -1116,7 +1249,7 @@ function renderMap() {
       const dim = !!m.base && !isMastered(m.base);
       m.chars.forEach((c, i) => {
         if (i > 0) row.appendChild(mapText('chain-sep', '、'));
-        row.appendChild(makeMapChip(c, dim, false));
+        row.appendChild(makeMapChip(c, dim, false, f));
         shown.add(c);
       });
       card.appendChild(row);
@@ -1127,29 +1260,20 @@ function renderMap() {
   show('lessonPick');
 }
 
-// 点地图上的字：单字练习，练完回地图
-function startMapChar(c) {
-  mode = 'lesson';
-  currentLesson = null;
-  returnTo = 'picker';
-  queue = [{ c, word: charWordFor(c) }];
-  qi = 0; sessionCoins = 0;
-  show('practice');
-  startItem();
-}
-
-// 点家族标题：先接龙、后并列，按顺序练还没掌握的字（最多 5 个）
-function startFamily(f) {
+// 点家族标题：先接龙、后并列，按顺序练还没掌握的字（最多 5 个）。
+// 点家族里的一个字：从这个字开始，顺着这个家族往下练（同一个字可以在两个家族里，
+// 所以要知道是从哪个家族点进来的）。
+function startFamily(f, fromChar) {
   const ordered = familyChars(f);
-  const todo = ordered.filter(c => !isMastered(c));
-  const pick = (todo.length ? todo : ordered).slice(0, 5);
-  mode = 'lesson';
-  currentLesson = null;
-  returnTo = 'picker';
-  queue = pick.map(c => ({ c, word: charWordFor(c) }));
-  qi = 0; sessionCoins = 0;
-  show('practice');
-  startItem();
+  let list = ordered, start = 0;
+  if (fromChar) {
+    start = Math.max(0, ordered.indexOf(fromChar));
+  } else {
+    const todo = ordered.filter(c => !isMastered(c));
+    list = (todo.length ? todo : ordered).slice(0, 5);
+  }
+  beginSession('lesson', list.map(c => ({ c, word: charWordFor(c) })),
+    { unit: 'F:' + FAMILIES.indexOf(f), start });
 }
 
 // 写生字选择页：课文 + 对应词语组（按教材顺序插入）
@@ -1176,81 +1300,48 @@ function wordItems(w) {
   }));
 }
 
-// 点词语片：练这一个词，练完回选择页
-function startWord(w) {
-  mode = 'word';
-  currentLesson = null;
-  returnTo = 'picker';
-  queue = wordItems(w);
-  qi = 0; sessionCoins = 0;
-  show('practice');
-  startItem();
-}
-
-// 点组标题：练这组里还没掌握的词（最多 4 个，约 10 分钟）
-function startWordGroup(group) {
-  const todo = group.words.filter(w => !isWordMastered(w));
-  const pick = (todo.length ? todo : group.words).slice(0, 4);
-  mode = 'word';
-  currentLesson = null;
-  returnTo = null;
-  queue = pick.flatMap(wordItems);
-  qi = 0; sessionCoins = 0;
-  show('practice');
-  startItem();
+// 点组标题：练这组里还没掌握的词（最多 4 个，约 10 分钟）。
+// 点一个词语片：从这个词开始，顺着这一组往下练。
+function startWordGroup(group, fromWord) {
+  let words = group.words, start = 0;
+  if (fromWord) {
+    const wi = Math.max(0, words.indexOf(fromWord));
+    start = words.slice(0, wi).reduce((n, w) => n + [...w].length, 0);
+  } else {
+    const todo = words.filter(w => !isWordMastered(w));
+    words = (todo.length ? todo : words).slice(0, 4);
+  }
+  beginSession('word', words.flatMap(wordItems), { unit: unitKey(group), start });
 }
 
 // 只认不写的字：演示一遍，自动继续
 function watchAndAdvance(item) {
   speak(`${item.c}，${item.wseq ? item.wseq.w + '的' : ''}${item.c}。这个字笔画太多，先认识就好——看一看！`);
-  writer.animateCharacter({ onComplete: () => {
+  const w = writer;
+  w.animateCharacter({ onComplete: () => {
+    if (writer !== w) return;   // 演示中途按了返回
     showFeedback(`认识${item.c}就好，不用写！`, false, 2400);
-    setTimeout(() => {
-      qi++;
-      if (qi < queue.length) startItem();
-      else if (returnTo === 'picker' && lastPicker) restorePicker();
-      else endSession();
-    }, 1600);
+    setTimeout(() => { if (writer === w) advance(); }, 1600);
   } });
 }
 
-// 单字练习：点字片直达，练完回选择页
+// 点字片：从这个字开始，顺着这一课（这条秘诀）往下练
 function startSingle(it, idx) {
-  const [c, word] = it.chars[idx];
-  if (it.rule) {
-    mode = 'strokes';
-    queue = [{ c, word, rule: it.rule, say: it.say }];
-  } else {
-    mode = 'lesson';
-    queue = [{ c, word }];
-  }
-  currentLesson = null;
-  returnTo = 'picker';
-  qi = 0; sessionCoins = 0;
-  show('practice');
-  startItem();
+  if (it.rule) startRule(it, idx);
+  else startLesson(it, idx);
 }
 
 // ---------- 模式入口 ----------
 
-function startRule(ruleObj) {
-  mode = 'strokes';
-  returnTo = null;
-  currentLesson = null;
-  queue = ruleObj.chars.map(([c, word]) => ({ c, word, rule: ruleObj.rule, say: `${ruleObj.say}` }));
-  qi = 0; sessionCoins = 0;
-  show('practice');
-  startItem();
+function startRule(ruleObj, start = 0) {
+  beginSession('strokes',
+    ruleObj.chars.map(([c, word]) => ({ c, word, rule: ruleObj.rule, say: `${ruleObj.say}` })),
+    { unit: unitKey(ruleObj), start });
 }
 
-function startLesson(lesson) {
-  mode = 'lesson';
-  returnTo = null;
-  currentLesson = lesson;
-  queue = lesson.chars.map(([c, word]) => ({ c, word }));
-  qi = 0; sessionCoins = 0;
-  show('practice');
-  startItem();
+function startLesson(lesson, start = 0) {
+  beginSession('lesson', lesson.chars.map(([c, word]) => ({ c, word })),
+    { unit: unitKey(lesson), lesson, start });
 }
 
 function startDictation() {
@@ -1263,14 +1354,11 @@ function startDictation() {
     alert('先去"写生字"攒星星（每个字 2 颗星以上），再来听写挑战！');
     return;
   }
-  mode = 'dictation';
-  returnTo = null;
-  currentLesson = null;
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  queue = pool.slice(0, 6);
+  const items = pool.slice(0, 6);
   // 默写词语（产出阶梯：先抄写练熟，再进听写）：
   // 抄写≥2次的词语里随机抽 2 个，整词接在后面（含只认不写字的词不默）
   const wReady = WORD_GROUPS.flatMap(g => g.words).filter(w =>
@@ -1279,10 +1367,8 @@ function startDictation() {
     const j = Math.floor(Math.random() * (i + 1));
     [wReady[i], wReady[j]] = [wReady[j], wReady[i]];
   }
-  wReady.slice(0, 2).forEach(w => queue.push(...wordItems(w)));
-  qi = 0; sessionCoins = 0;
-  show('practice');
-  startItem();
+  wReady.slice(0, 2).forEach(w => items.push(...wordItems(w)));
+  beginSession('dictation', items);
 }
 
 // ---------- 主页 ----------
@@ -1301,25 +1387,14 @@ function renderShelf() {
 }
 
 function goHome() {
-  if (writer) { try { writer.cancelQuiz(); } catch {} writer = null; }
-  speechSynthesis && speechSynthesis.cancel();
-  returnTo = null;
+  stopWriter();
+  currentUnit = null;
   $('celebrate').classList.add('hidden');
   $('finish').classList.add('hidden');
   renderShelf();
   syncCoins();
   show('home');
-}
-
-// 练习页返回：单字练习回选择页，整课练习回主页
-function backFromPractice() {
-  if (returnTo === 'picker' && lastPicker) {
-    if (writer) { try { writer.cancelQuiz(); } catch {} writer = null; }
-    speechSynthesis && speechSynthesis.cancel();
-    restorePicker();
-  } else {
-    goHome();
-  }
+  window.scrollTo(0, 0);
 }
 
 // ---------- 事件绑定 ----------
@@ -1328,6 +1403,7 @@ document.querySelectorAll('.mode-card').forEach(card => {
   card.addEventListener('click', () => {
     ensureAudio();
     const m = card.dataset.mode;
+    window.scrollTo(0, 0);   // 从主页进选择页：从头看起
     if (m === 'strokes') renderPicker('选一个写字秘诀', RULES, startRule);
     else if (m === 'lesson') renderPicker('选一课来写', lessonPickerItems(), (it) => it.words ? startWordGroup(it) : startLesson(it));
     else if (m === 'map') renderMap();
@@ -1336,9 +1412,10 @@ document.querySelectorAll('.mode-card').forEach(card => {
 });
 
 document.querySelector('#lessonPick .back-btn').addEventListener('click', goHome);
-document.querySelector('#practice .back-btn').addEventListener('click', backFromPractice);
+document.querySelector('#practice .back-btn').addEventListener('click', leavePractice);
 $('nextBtn').addEventListener('click', () => { ensureAudio(); nextItem(); });
-$('finishBtn').addEventListener('click', goHome);
+$('leaveBtn').addEventListener('click', leavePractice);
+$('finishBtn').addEventListener('click', leavePractice);
 
 $('replayBtn').addEventListener('click', () => {
   if (!writer) return;
@@ -1347,7 +1424,7 @@ $('replayBtn').addEventListener('click', () => {
   const item = queue[qi];
   if (item.say) speak(item.say);
   showFeedback('看一看，怎么写', false, 0);
-  writer.animateCharacter({ onComplete: () => setTimeout(() => beginQuiz(3), 350) });
+  animateThenQuiz();
 });
 
 $('hintBtn').addEventListener('click', () => {
